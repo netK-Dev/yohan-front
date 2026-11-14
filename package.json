@@ -26,52 +26,58 @@
     "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "7.10.0",
-    "@prisma/client": "7.10.0",
-    "@react-email/render": "2.1.0",
-    "@tiptap/extension-link": "3.31.3",
-    "@tiptap/extension-placeholder": "3.31.3",
-    "@tiptap/extension-underline": "3.31.3",
-    "@tiptap/pm": "3.31.3",
-    "@tiptap/react": "3.31.3",
-    "@tiptap/starter-kit": "3.31.3",
-    "@vercel/blob": "2.8.0",
-    "better-auth": "1.7.5",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@react-email/render": "2.3.1",
+    "@tiptap/extension-link": "3.34.0",
+    "@tiptap/extension-placeholder": "3.34.0",
+    "@tiptap/extension-underline": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/react": "3.34.0",
+    "@tiptap/starter-kit": "3.34.0",
+    "@vercel/blob": "2.9.0",
+    "better-auth": "1.7.25",
     "clsx": "2.1.1",
-    "dotenv": "18.0.1",
-    "isomorphic-dompurify": "4.3.0",
-    "next": "16.3.5",
-    "pg": "8.23.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "resend": "6.28.1",
-    "zod": "4.6.5"
+    "dotenv": "18.0.10",
+    "isomorphic-dompurify": "4.7.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "resend": "6.38.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "4.3.3",
-    "@types/node": "22.20.4",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.5",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "eslint": "9.39.5",
-    "eslint-config-next": "16.3.5",
-    "prettier": "3.9.8",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.6",
+    "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",
-    "prisma": "7.10.0",
-    "tailwindcss": "4.3.3",
+    "prisma": "7.10.1",
+    "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "6.0.3"
   },
-  "packageManager": "pnpm@10.34.5",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=22.23.2 <23",
-    "pnpm": ">=10.34.5 <11"
+    "node": ">=22.23.5 <23",
+    "pnpm": ">=10.34.9 <11"
   },
   "pnpm": {
     "overrides": {
-      "@prisma/config>deepmerge-ts": "8.0.0",
-      "prisma>mysql2": "^3.23.1",
-      "better-auth>defu": "^6.1.5"
+      "@vercel/cli-config>zod": "4.6.7",
+      "@typescript-eslint/typescript-estree>minimatch": "11.0.8"
+    },
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "eslint-plugin-import>eslint": "10",
+        "eslint-plugin-jsx-a11y>eslint": "10",
+        "eslint-plugin-react>eslint": "10"
+      }
     }
   }
 }

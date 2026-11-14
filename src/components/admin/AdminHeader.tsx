@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -17,12 +17,22 @@ export default function AdminHeader({ className }: AdminHeaderProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (mobileOpen) {
+      const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          setMobileOpen(false);
+          mobileButtonRef.current?.focus();
+        }
+      };
+      document.addEventListener('keydown', handleEscape);
       return () => {
-        document.body.style.overflow = '';
+        document.body.style.overflow = previousOverflow;
+        document.removeEventListener('keydown', handleEscape);
       };
     }
   }, [mobileOpen]);
@@ -130,6 +140,8 @@ export default function AdminHeader({ className }: AdminHeaderProps) {
           <button
             className="flex h-10 w-10 items-center justify-center rounded-lg text-white transition hover:bg-white/10 md:hidden"
             aria-label="Menu admin"
+            ref={mobileButtonRef}
+            aria-controls="admin-mobile-menu-panel"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
           >
@@ -168,8 +180,10 @@ export default function AdminHeader({ className }: AdminHeaderProps) {
 
       {/* Drawer mobile */}
       <div
+        id="admin-mobile-menu-panel"
         className={`fixed inset-0 z-[60] md:hidden ${mobileOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
         aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
       >
         {/* Overlay */}
         <div

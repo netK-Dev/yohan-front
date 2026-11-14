@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-server';
-import { CreateSliderMediaInput } from '@/lib/types/slider';
+import { CreateSliderMediaSchema } from '@/lib/types/slider';
+import { z } from 'zod';
 
 // GET - Récupérer tous les médias slider
 export async function GET(request: NextRequest) {
@@ -26,15 +27,7 @@ export async function POST(request: NextRequest) {
   const session = await requireAuth();
   if (session instanceof NextResponse) return session;
   try {
-    const body: CreateSliderMediaInput = await request.json();
-
-    // Validation basique
-    if (!body.title || !body.mediaUrl) {
-      return NextResponse.json(
-        { error: 'Titre et URL du média requis' },
-        { status: 400 }
-      );
-    }
+    const body = CreateSliderMediaSchema.parse(await request.json());
 
     const sliderMedia = await prisma.sliderMedia.create({
       data: {
@@ -51,6 +44,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(sliderMedia, { status: 201 });
   } catch (error) {
+    if (error instanceof z.ZodError || error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Données invalides' }, { status: 400 });
+    }
     console.error('Erreur lors de la création du média slider:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }

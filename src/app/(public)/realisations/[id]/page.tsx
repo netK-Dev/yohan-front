@@ -11,45 +11,21 @@ import {
   generateProjectMetadata,
   generateProjectStructuredData,
 } from '@/lib/utils/seo';
-import { type ProjectVideo } from '@/lib/types/video';
+import { getEmbedUrl, type ProjectVideo } from '@/lib/types/video';
+import { parseDatabaseId } from '@/lib/utils/ids';
+import { formatProjectDate } from '@/lib/utils/dates';
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { Metadata } from 'next';
 
-async function fetchProject(id: string) {
-  try {
-    const projectId = parseInt(id, 10);
-
-    if (isNaN(projectId)) {
-      console.log(`❌ [DEBUG] Invalid ID format: ${id}`);
-      return null;
-    }
-
-    console.log(`🔍 [DEBUG] Searching for project with ID: ${projectId}`);
-
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-    });
-
-    if (!project) {
-      console.log(`❌ [DEBUG] Project not found for ID: ${projectId}`);
-      // Vérifions tous les projets existants pour debug
-      const allProjects = await prisma.project.findMany({
-        select: { id: true, title: true },
-      });
-      console.log(`📋 [DEBUG] Available projects:`, allProjects);
-      return null;
-    }
-
-    console.log(`✅ [DEBUG] Project found: ${project.title}`);
-    return project;
-  } catch (error) {
-    console.error(`❌ [DEBUG] Error fetching project:`, error);
-    return null;
-  }
-}
+const fetchProject = cache(async (id: string) => {
+  const projectId = parseDatabaseId(id);
+  if (projectId === null) return null;
+  // Database failures must reach the error boundary, rather than become a 404.
+  return prisma.project.findUnique({ where: { id: projectId } });
+});
 
 // Génération statique des pages pour tous les projets existants
 export async function generateStaticParams() {
@@ -68,29 +44,6 @@ export async function generateStaticParams() {
   } catch (error) {
     console.error('❌ [STATIC] Error generating static params:', error);
     return [];
-  }
-}
-
-function getExternalVideoEmbed(url: string | null | undefined): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    const host = u.hostname.replace('www.', '');
-    if (host.includes('youtube.com')) {
-      const id = u.searchParams.get('v');
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    if (host.includes('youtu.be')) {
-      const id = u.pathname.replace('/', '');
-      return id ? `https://www.youtube.com/embed/${id}` : null;
-    }
-    if (host.includes('vimeo.com')) {
-      const id = u.pathname.split('/').filter(Boolean)[0];
-      return id ? `https://player.vimeo.com/video/${id}` : null;
-    }
-    return null;
-  } catch {
-    return null;
   }
 }
 
@@ -122,20 +75,13 @@ export default async function ProjectDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  console.log(
-    `🔍 [PAGE] Received ID from params: "${id}" (type: ${typeof id})`
-  );
-
   const project = await fetchProject(id);
 
   if (!project) {
-    console.log(
-      `❌ [PAGE] Project not found, calling notFound() for ID: ${id}`
-    );
     notFound();
   }
 
-  const externalEmbed = getExternalVideoEmbed(project?.video);
+  const externalEmbed = project.video ? getEmbedUrl(project.video) : null;
 
   // Générer les données structurées JSON-LD
   const structuredData = generateProjectStructuredData(project);
@@ -183,7 +129,7 @@ export default async function ProjectDetailPage({
               {project.title}
             </h1>
             <p className="mb-6 text-sm text-white/60">
-              {new Date(project.date).toLocaleDateString('fr-FR')}
+              {formatProjectDate(project.date)}
             </p>
 
             {/* Badge catégorie */}

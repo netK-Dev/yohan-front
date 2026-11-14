@@ -3,6 +3,7 @@ import { withAuth } from '@/lib/auth-server';
 import { CreateProjectSchema } from '@/lib/types/project';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { revalidateProjectPages } from '@/lib/data/project-cache';
 
 // GET /api/projects - Récupérer tous les projets (public)
 export async function GET() {
@@ -47,9 +48,17 @@ export const POST = withAuth(async (request) => {
       data: projectData as Prisma.ProjectCreateInput,
     });
 
+    revalidateProjectPages(project.id);
     return NextResponse.json(project, { status: 201 });
   } catch (error: unknown) {
     console.error('Erreur lors de la création du projet:', error);
+
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: 'Corps JSON invalide' },
+        { status: 400 }
+      );
+    }
 
     // Erreur de validation Zod
     if (error instanceof Error && error.name === 'ZodError') {

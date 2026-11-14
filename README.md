@@ -4,8 +4,8 @@ Portfolio de Yohan Doens (3D/VFX, Motion Design et courts métrages). L’applic
 
 ## Prérequis
 
-- **Node.js 22.23.2**, indiqué dans `.nvmrc` et `.node-version`.
-- **pnpm 10.34.5**, fixé par `packageManager` dans `package.json`.
+- **Node.js 22.23.5**, indiqué dans `.nvmrc` et `.node-version`.
+- **pnpm 10.34.9**, fixé par `packageManager` dans `package.json`.
 - **Docker** avec Docker Compose. Sur ce Mac, Docker utilise **Colima** : `colima start` si le moteur est arrêté.
 
 Avec nvm : `nvm install && nvm use`. Avec Corepack : `corepack enable`, puis `pnpm --version` depuis le dépôt. Ne mélangez pas npm, Yarn et pnpm : `pnpm-lock.yaml` est le verrou de référence.
@@ -76,7 +76,7 @@ Renseigner les clés dans `.env`, puis redémarrer Next.js. Utiliser des ressour
 | `pnpm admin:create`                  | Provisionner un compte administrateur          |
 | `pnpm db:studio`                     | Explorer la base locale                        |
 
-Les tests d’intégration refusent une application ou une base non locale. Ils créent des données temporaires, testent la connexion, les protections, les CRUD et la validation, puis nettoient ces données. Aucun email réel n’est envoyé par ces tests.
+Les tests d’intégration refusent une application ou une base non locale. Ils créent des données temporaires, testent la connexion, les protections, les CRUD, la validation et l’invalidation des pages/sitemap déjà en cache, puis nettoient ces données. Les tests unitaires du contact interceptent le SDK Resend pour vérifier les échecs partiels et l’idempotence sans envoyer d’email réel. La CI contrôle aussi l’audit des dépendances.
 
 ## Architecture réelle
 

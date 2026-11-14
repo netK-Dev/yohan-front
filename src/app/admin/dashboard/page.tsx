@@ -1,5 +1,7 @@
 'use client';
 
+import { formatProjectDate } from '@/lib/utils/dates';
+
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -111,9 +113,7 @@ export default function AdminDashboardPage() {
                               {project.title}
                             </h3>
                             <p className="text-xs text-white/60">
-                              {new Date(project.date).toLocaleDateString(
-                                'fr-FR'
-                              )}
+                              {formatProjectDate(project.date)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">

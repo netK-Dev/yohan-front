@@ -3,6 +3,7 @@ import { COLOR_COMBINATIONS } from '@/lib/colors';
 import Link from 'next/link';
 import type { ServicesContent } from '@/lib/types/page-content';
 import { DEFAULT_SERVICES_CONTENT } from '@/lib/defaults/home-defaults';
+import { isAnimatedImage } from '@/lib/utils/images';
 
 const CARD_GRADIENTS = [
   {
@@ -87,10 +88,7 @@ export default function ServicesSection({ content }: ServicesSectionProps) {
 
                     <Image
                       src={service.image}
-                      unoptimized={[
-                        '/img/services/Hnet-image.webp',
-                        '/img/services/00a4567a-5ad4-4fcc-b13c-a9b9601849a5.webp',
-                      ].includes(service.image)}
+                      unoptimized={isAnimatedImage(service.image)}
                       alt={service.title}
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-110"

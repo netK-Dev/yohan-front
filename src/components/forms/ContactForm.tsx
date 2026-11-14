@@ -1,8 +1,9 @@
 'use client';
 
 // import
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { COLOR_COMBINATIONS } from '@/lib/colors';
+import { CONTACT_LIMITS, ContactFormSchema } from '@/lib/types/contact';
 
 type FormState = 'idle' | 'submitting' | 'success' | 'error';
 
@@ -14,6 +15,9 @@ export default function ContactForm() {
   const [honeypot, setHoneypot] = useState('');
   const [state, setState] = useState<FormState>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState('');
+  const submission = useRef<{ body: string; key: string } | null>(null);
+  const submitting = useRef(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({
     fullName: false,
     email: false,
@@ -23,45 +27,48 @@ export default function ContactForm() {
 
   const isSubmitting = state === 'submitting';
 
-  const isValidEmail = (value: string) => /.+@.+\..+/.test(value);
+  const SUBJECT_MAX = CONTACT_LIMITS.subject;
+  const MESSAGE_MAX = CONTACT_LIMITS.message;
 
-  const SUBJECT_MAX = 120;
-  const MESSAGE_MAX = 1000;
-
-  const validate = () => {
+  const validate = (values = { fullName, email, subject, message }) => {
     const nextErrors: Record<string, string> = {};
-    if (!fullName.trim()) nextErrors.fullName = 'Votre nom est requis';
-    if (!email.trim() || !isValidEmail(email))
-      nextErrors.email = 'Email invalide (ex. nom@domaine.com)';
-    if (!subject.trim()) nextErrors.subject = 'Le sujet est requis';
-    if (!message.trim() || message.trim().length < 10)
-      nextErrors.message = 'Merci de préciser votre besoin (10+ caractères)';
+    const parsed = ContactFormSchema.safeParse(values);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const field = String(issue.path[0]);
+        nextErrors[field] ??= issue.message;
+      }
+    }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    // Anti-spam: si le champ caché est rempli, on termine silencieusement
-    if (honeypot.trim().length > 0) {
-      setState('success');
-      return;
-    }
+    if (submitting.current) return;
     if (!validate()) return;
+    submitting.current = true;
+    setFeedback('');
     setState('submitting');
 
     try {
+      const body = JSON.stringify({
+        fullName,
+        email,
+        subject,
+        message,
+        company: honeypot,
+      });
+      if (!submission.current || submission.current.body !== body) {
+        submission.current = { body, key: crypto.randomUUID() };
+      }
       const response = await fetch('/api/send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Idempotency-Key': submission.current.key,
         },
-        body: JSON.stringify({
-          fullName,
-          email,
-          subject,
-          message,
-        }),
+        body,
       });
 
       const result = await response.json();
@@ -71,10 +78,13 @@ export default function ContactForm() {
       }
 
       setState('success');
+      setFeedback(result.message || 'Message transmis à Yohan.');
+      submission.current = null;
       setFullName('');
       setEmail('');
       setSubject('');
       setMessage('');
+      setHoneypot('');
       setTouched({
         fullName: false,
         email: false,
@@ -84,6 +94,13 @@ export default function ContactForm() {
     } catch (error) {
       console.error("Erreur lors de l'envoi:", error);
       setState('error');
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : 'Une erreur est survenue. Réessayez.'
+      );
+    } finally {
+      submitting.current = false;
     }
   }
 
@@ -122,7 +139,8 @@ export default function ContactForm() {
             value={fullName}
             onChange={(e) => {
               setFullName(e.target.value);
-              if (touched.fullName) validate();
+              if (touched.fullName)
+                validate({ fullName: e.target.value, email, subject, message });
             }}
             onBlur={() => {
               setTouched((prev) => ({ ...prev, fullName: true }));
@@ -133,6 +151,8 @@ export default function ContactForm() {
             aria-invalid={!!errors.fullName}
             aria-describedby="fullName-help fullName-error"
             required
+            maxLength={CONTACT_LIMITS.fullName}
+            autoComplete="name"
           />
           <p id="fullName-help" className="mt-1 text-xs text-white/60">
             Votre nom complet tel qu&apos;il apparaîtra dans nos échanges.
@@ -153,7 +173,8 @@ export default function ContactForm() {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              if (touched.email) validate();
+              if (touched.email)
+                validate({ fullName, email: e.target.value, subject, message });
             }}
             onBlur={() => {
               setTouched((prev) => ({ ...prev, email: true }));
@@ -166,6 +187,7 @@ export default function ContactForm() {
             inputMode="email"
             autoComplete="email"
             required
+            maxLength={CONTACT_LIMITS.email}
           />
           <p id="email-help" className="mt-1 text-xs text-white/60">
             Nous ne partagerons jamais votre email.
@@ -189,7 +211,8 @@ export default function ContactForm() {
           onChange={(e) => {
             const value = e.target.value.slice(0, SUBJECT_MAX);
             setSubject(value);
-            if (touched.subject) validate();
+            if (touched.subject)
+              validate({ fullName, email, subject: value, message });
           }}
           onBlur={() => {
             setTouched((prev) => ({ ...prev, subject: true }));
@@ -227,7 +250,8 @@ export default function ContactForm() {
           onChange={(e) => {
             const value = e.target.value.slice(0, MESSAGE_MAX);
             setMessage(value);
-            if (touched.message) validate();
+            if (touched.message)
+              validate({ fullName, email, subject, message: value });
           }}
           onBlur={() => {
             setTouched((prev) => ({ ...prev, message: true }));
@@ -257,14 +281,13 @@ export default function ContactForm() {
 
       <div className="flex items-center justify-between gap-3">
         {state === 'success' && (
-          <span className="text-sm text-green-400">
-            Message envoyé avec succès ! Vous recevrez une confirmation par
-            email.
+          <span role="status" className="text-sm text-green-400">
+            {feedback}
           </span>
         )}
         {state === 'error' && (
-          <span className="text-sm text-[#ff666c]">
-            Une erreur est survenue. Réessayez.
+          <span role="alert" className="text-sm text-[#ff666c]">
+            {feedback}
           </span>
         )}
         <button

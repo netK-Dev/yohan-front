@@ -17,7 +17,10 @@ export default function VideoSlider({
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
-  const currentVideo = videos[currentIndex];
+  const visibleIndex = Math.min(currentIndex, Math.max(0, videos.length - 1));
+  const currentVideo = videos[visibleIndex];
+  const embedUrl =
+    currentVideo?.type === 'youtube' ? getEmbedUrl(currentVideo.url) : null;
 
   // Fonction pour mettre en pause toutes les vidéos HTML5
   const pauseAllVideos = () => {
@@ -59,7 +62,7 @@ export default function VideoSlider({
         </h2>
         {videos.length > 1 && (
           <span className="text-sm text-white/40">
-            {currentIndex + 1} / {videos.length}
+            {visibleIndex + 1} / {videos.length}
           </span>
         )}
       </div>
@@ -68,15 +71,24 @@ export default function VideoSlider({
         {/* Vidéo principale */}
         <div className="relative aspect-video overflow-hidden rounded-xl bg-[#0a0a0a]">
           {currentVideo.type === 'youtube' ? (
-            // Vidéo externe (YouTube/Vimeo)
-            <iframe
-              key={`youtube-${currentIndex}`}
-              src={getEmbedUrl(currentVideo.url) || currentVideo.url}
-              className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              title={`${title} - Vidéo ${currentIndex + 1}`}
-            />
+            embedUrl ? (
+              // Vidéo externe (YouTube/Vimeo)
+              <iframe
+                key={`youtube-${currentIndex}`}
+                src={embedUrl}
+                className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title={`${title} - Vidéo ${currentIndex + 1}`}
+              />
+            ) : (
+              <p
+                role="status"
+                className="flex h-full items-center justify-center p-6 text-center text-white/70"
+              >
+                Ce lien vidéo ne peut pas être lu. Essayez une autre vidéo.
+              </p>
+            )
           ) : (
             // Vidéo uploadée (HTML5)
             <video

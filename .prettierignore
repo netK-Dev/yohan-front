@@ -1,6 +1,8 @@
 node_modules/
 .next/
 .local/
+.mise-en-scene/
+.playwright-mcp/
 pnpm-lock.yaml
 _bmad/
 _bmad-output/

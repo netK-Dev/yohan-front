@@ -33,8 +33,10 @@ yarn-error.log*
 .env*.local
 .env
 .local/
+.mise-en-scene/
 /test-results/
 /playwright-report/
+/.playwright-mcp/
 prisma/*.db
 prisma/*.db-journal
 

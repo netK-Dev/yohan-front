@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth-server';
 import { UpdateProjectSchema } from '@/lib/types/project';
 import { deleteManyFromBlob } from '@/lib/blob';
@@ -8,6 +8,8 @@ import {
 } from '@/lib/types/video';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { parseDatabaseId } from '@/lib/utils/ids';
+import { revalidateProjectPages } from '@/lib/data/project-cache';
 
 // GET /api/projects/[id] - Récupérer un projet spécifique (public)
 export async function GET(
@@ -16,30 +18,20 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const projectId = parseInt(id, 10);
+    const projectId = parseDatabaseId(id);
 
-    if (isNaN(projectId)) {
-      console.log(`❌ [API] Invalid ID format: ${id}`);
+    if (projectId === null) {
       return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
     }
-
-    console.log(`🔍 [API] Searching for project with ID: ${projectId}`);
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
     });
 
     if (!project) {
-      console.log(`❌ [API] Project not found for ID: ${projectId}`);
-      // Vérifions tous les projets existants pour debug
-      const allProjects = await prisma.project.findMany({
-        select: { id: true, title: true },
-      });
-      console.log(`📋 [API] Available projects:`, allProjects);
       return NextResponse.json({ error: 'Projet non trouvé' }, { status: 404 });
     }
 
-    console.log(`✅ [API] Project found: ${project.title}`);
     return NextResponse.json(project);
   } catch (error) {
     console.error('❌ [API] Error fetching project:', error);
@@ -52,9 +44,9 @@ export const PUT = withAuth(
   async (request, session, { params }: { params: Promise<{ id: string }> }) => {
     try {
       const { id } = await params;
-      const projectId = parseInt(id, 10);
+      const projectId = parseDatabaseId(id);
 
-      if (isNaN(projectId)) {
+      if (projectId === null) {
         return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
       }
 
@@ -148,19 +140,42 @@ export const PUT = withAuth(
         data: finalUpdateData,
       });
 
+      revalidateProjectPages(project.id);
+
+      // A legacy video can also be referenced by the new array or image gallery.
+      const retainedUrls = new Set([
+        ...project.images,
+        ...(project.videoFile ? [project.videoFile] : []),
+        ...extractBlobUrlsFromVideos(
+          (project.videos as unknown as ProjectVideo[]) || []
+        ),
+      ]);
+      const unusedBlobUrls = removedBlobUrls.filter(
+        (url) => !retainedUrls.has(url)
+      );
+
       // Supprimer les anciens fichiers Blob (en arrière-plan)
-      if (removedBlobUrls.length > 0) {
-        deleteManyFromBlob(removedBlobUrls).catch((error) => {
-          console.error(
-            'Erreur lors de la suppression des anciens fichiers Blob:',
-            error
-          );
-        });
+      if (unusedBlobUrls.length > 0) {
+        after(() =>
+          deleteManyFromBlob(unusedBlobUrls).catch((error) => {
+            console.error(
+              'Erreur lors de la suppression des anciens fichiers Blob:',
+              error
+            );
+          })
+        );
       }
 
       return NextResponse.json(project);
     } catch (error: unknown) {
       console.error('Erreur lors de la mise à jour du projet:', error);
+
+      if (error instanceof SyntaxError) {
+        return NextResponse.json(
+          { error: 'Corps JSON invalide' },
+          { status: 400 }
+        );
+      }
 
       // Erreur de validation Zod
       if (error instanceof Error && error.name === 'ZodError') {
@@ -186,9 +201,9 @@ export const DELETE = withAuth(
   async (request, session, { params }: { params: Promise<{ id: string }> }) => {
     try {
       const { id } = await params;
-      const projectId = parseInt(id, 10);
+      const projectId = parseDatabaseId(id);
 
-      if (isNaN(projectId)) {
+      if (projectId === null) {
         return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
       }
 
@@ -224,14 +239,18 @@ export const DELETE = withAuth(
         where: { id: projectId },
       });
 
+      revalidateProjectPages(projectId);
+
       // Supprimer les fichiers Blob (en arrière-plan, non bloquant)
       if (blobUrls.length > 0) {
-        deleteManyFromBlob(blobUrls).catch((error) => {
-          console.error(
-            'Erreur lors de la suppression des fichiers Blob:',
-            error
-          );
-        });
+        after(() =>
+          deleteManyFromBlob(blobUrls).catch((error) => {
+            console.error(
+              'Erreur lors de la suppression des fichiers Blob:',
+              error
+            );
+          })
+        );
       }
 
       return NextResponse.json({ success: true });

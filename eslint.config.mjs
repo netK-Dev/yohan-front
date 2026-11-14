@@ -9,6 +9,8 @@ const eslintConfig = [
       'node_modules/**',
       '.next/**',
       '.local/**',
+      '.mise-en-scene/**',
+      '.playwright-mcp/**',
       '_bmad/**',
       '_bmad-output/**',
       '.cursor/**',

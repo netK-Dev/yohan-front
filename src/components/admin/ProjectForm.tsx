@@ -12,7 +12,8 @@ import {
   PROJECT_CATEGORIES,
   SOFTWARE_LIST,
 } from '@/lib/types/project';
-import { ProjectVideo } from '@/lib/types/video';
+import { isValidExternalVideoUrl, ProjectVideo } from '@/lib/types/video';
+import { localCalendarDate } from '@/lib/utils/dates';
 import FileUploader from '@/components/ui/FileUploader';
 import RichTextEditor from '@/components/ui/RichTextEditor';
 
@@ -34,7 +35,7 @@ export default function ProjectForm({
   const [formData, setFormData] = React.useState<CreateProjectInput>({
     title: initialData?.title || '',
     category: initialData?.category || PROJECT_CATEGORIES[0],
-    date: initialData?.date || new Date().toISOString().split('T')[0],
+    date: initialData?.date || localCalendarDate(),
     description: initialData?.description || '',
     images: initialData?.images || [],
     videos: initialData?.videos || [],
@@ -126,6 +127,11 @@ export default function ProjectForm({
       return;
     }
 
+    if (!isValidExternalVideoUrl(youtubeUrl.trim())) {
+      alert('Veuillez entrer un lien vidéo YouTube ou Vimeo valide.');
+      return;
+    }
+
     const currentVideos = formData.videos || [];
     if (currentVideos.length >= 8) {
       alert('Maximum 8 vidéos autorisées');
@@ -164,6 +170,10 @@ export default function ProjectForm({
     const currentVideos = formData.videos || [];
     const newVideos = currentVideos.filter((_, i) => i !== index);
     handleChange('videos', newVideos);
+    if (newVideos.length === 0) {
+      handleChange('video', '');
+      handleChange('videoFile', '');
+    }
   };
 
   const openAddVideoModal = () => {

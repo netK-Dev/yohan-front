@@ -82,6 +82,7 @@ export default function Footer() {
                   src="/img/logo_yohan.png"
                   alt="Doens Production"
                   fill
+                  sizes="40px"
                   className="object-contain"
                 />
               </div>

@@ -105,6 +105,10 @@ test('local portfolio: authentication, CRUD, validation, and homepage persistenc
       assert.ok(Array.isArray((await invalid.json()).details));
     }
 
+    // Warm public caches before exercising writes, including production ISR.
+    await request('/sitemap.xml');
+    await request('/realisations');
+
     const projectData = {
       title: 'Integration test',
       category: 'Motion Design',
@@ -117,21 +121,65 @@ test('local portfolio: authentication, CRUD, validation, and homepage persistenc
       software: ['blender'],
     };
     for (const path of ['/api/projects', '/api/projects/new']) {
+      for (const invalid of [
+        { ...projectData, date: '2026-02-30' },
+        {
+          ...projectData,
+          videos: [{ type: 'youtube', url: 'https://example.com/not-a-video' }],
+        },
+      ])
+        assert.equal((await request(path, 'POST', invalid, true)).status, 400);
       const created = await request(path, 'POST', projectData, true);
       assert.equal(created.status, 201);
       const project = await created.json();
       projectIds.push(project.id);
+      assert.equal((await request(`/realisations/${project.id}`)).status, 200);
+      assert.ok(
+        (await (await request('/sitemap.xml')).text()).includes(
+          `/realisations/${project.id}</loc>`
+        ),
+        'A new project appears in the warmed sitemap'
+      );
+
+      // A numeric prefix must never read, update or delete the actual record.
+      for (const method of ['GET', 'PUT', 'DELETE']) {
+        assert.equal(
+          (
+            await request(
+              `/api/projects/${project.id}abc`,
+              method,
+              method === 'PUT' ? { title: 'Wrong record' } : undefined,
+              true
+            )
+          ).status,
+          400
+        );
+      }
+      assert.equal(
+        (await request(`/realisations/${project.id}abc`)).status,
+        404
+      );
+      const updatedTitle = `Titre modifié ${project.id}`;
       const updated = await request(
         `/api/projects/${project.id}`,
         'PUT',
-        { title: 'Titre modifié' },
+        { title: updatedTitle },
         true
       );
       assert.equal(updated.status, 200);
       const data = await updated.json();
       assert.deepEqual(data.videos, projectData.videos);
       assert.deepEqual(data.software, projectData.software);
-      assert.equal((await request(`/realisations/${project.id}`)).status, 200);
+      assert.ok(
+        (await (await request(`/realisations/${project.id}`)).text()).includes(
+          updatedTitle
+        ),
+        'A warmed project page refreshes immediately after an update'
+      );
+      assert.ok(
+        (await (await request('/realisations')).text()).includes(updatedTitle),
+        'Listing metadata and structured data refresh after an update'
+      );
       assert.equal(
         (
           await request(
@@ -143,7 +191,30 @@ test('local portfolio: authentication, CRUD, validation, and homepage persistenc
         ).status,
         200
       );
+      assert.equal(
+        (await request(`/realisations/${project.id}`)).status,
+        404,
+        'A deleted project no longer has a cached public page'
+      );
+      assert.ok(
+        !(await (await request('/sitemap.xml')).text()).includes(
+          `/realisations/${project.id}</loc>`
+        ),
+        'A deleted project leaves the sitemap'
+      );
     }
+
+    assert.equal(
+      (
+        await request(
+          '/api/slider-media',
+          'POST',
+          { title: 'Invalid', mediaUrl: 'invalid', isActive: 'false' },
+          true
+        )
+      ).status,
+      400
+    );
 
     const media = await request(
       '/api/slider-media',
@@ -152,12 +223,27 @@ test('local portfolio: authentication, CRUD, validation, and homepage persistenc
         title: 'Integration test',
         mediaUrl: 'https://blob.vercel-storage.com/integration-test.jpg',
         mediaType: 'image',
+        order: 7,
+        isActive: false,
       },
       true
     );
     assert.equal(media.status, 201);
     const slider = await media.json();
     sliderIds.push(slider.id);
+    for (const method of ['GET', 'PUT', 'DELETE']) {
+      assert.equal(
+        (
+          await request(
+            `/api/slider-media/${slider.id}abc`,
+            method,
+            method === 'PUT' ? { title: 'Wrong record' } : undefined,
+            true
+          )
+        ).status,
+        400
+      );
+    }
     assert.equal(
       (
         await request(
@@ -168,6 +254,22 @@ test('local portfolio: authentication, CRUD, validation, and homepage persistenc
         )
       ).status,
       200
+    );
+    const preservedSlider = await (
+      await request(`/api/slider-media/${slider.id}`)
+    ).json();
+    assert.equal(preservedSlider.order, 7);
+    assert.equal(preservedSlider.isActive, false);
+    assert.equal(
+      (
+        await request(
+          `/api/slider-media/${slider.id}`,
+          'PUT',
+          { order: -1 },
+          true
+        )
+      ).status,
+      400
     );
     assert.equal(
       (
@@ -200,6 +302,18 @@ test('local portfolio: authentication, CRUD, validation, and homepage persistenc
     }
 
     assert.equal((await request('/api/send', 'POST', {})).status, 400);
+    assert.equal(
+      (
+        await request('/api/send', 'POST', {
+          fullName: 'Bot',
+          email,
+          subject: 'Test',
+          message: 'Un message de test valide.',
+          company: 'bot',
+        })
+      ).status,
+      200
+    );
     if (!process.env.RESEND_API_KEY) {
       assert.equal(
         (

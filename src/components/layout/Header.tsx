@@ -4,12 +4,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Header() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileButtonRef = useRef<HTMLButtonElement>(null);
   const isRealisations =
     pathname?.startsWith('/realisations') ||
     pathname?.startsWith('/realisation');
@@ -26,8 +27,16 @@ export default function Header() {
     if (mobileOpen) {
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          setMobileOpen(false);
+          mobileButtonRef.current?.focus();
+        }
+      };
+      document.addEventListener('keydown', handleEscape);
       return () => {
         document.body.style.overflow = previousOverflow;
+        document.removeEventListener('keydown', handleEscape);
       };
     }
     return undefined;
@@ -137,7 +146,7 @@ export default function Header() {
                   </button>
 
                   {/* Menu déroulant avec halo extérieur */}
-                  <div className="invisible absolute top-full left-0 z-50 mt-2 w-64 translate-y-2 transform opacity-0 transition-all duration-300 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                  <div className="invisible absolute top-full left-0 z-50 mt-2 w-64 translate-y-2 transform opacity-0 transition-all duration-300 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                     {/* Halo extérieur pour dropdown */}
                     <div className="relative">
                       <div className="absolute -inset-2 rounded-xl bg-gradient-to-b from-gray-950/40 to-[#000002]/40 blur-sm" />
@@ -215,6 +224,7 @@ export default function Header() {
                 <button
                   className="hover:bg-opacity-10 rounded-lg p-1.5 text-white transition-all duration-300 hover:bg-white hover:text-[#ff0015] sm:p-2"
                   aria-label="Menu mobile"
+                  ref={mobileButtonRef}
                   aria-expanded={mobileOpen}
                   aria-controls="mobile-menu-panel"
                   onClick={() => setMobileOpen((prev) => !prev)}
@@ -259,6 +269,7 @@ export default function Header() {
         id="mobile-menu-panel"
         className={`fixed inset-0 z-[60] md:hidden ${mobileOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
         aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
       >
         {/* Overlay */}
         <div
@@ -277,6 +288,7 @@ export default function Header() {
                   src="/img/logo_yohan.png"
                   alt="Doens Production Logo"
                   fill
+                  sizes="32px"
                   className="object-contain"
                 />
               </div>

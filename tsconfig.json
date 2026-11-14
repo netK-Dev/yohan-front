@@ -29,5 +29,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "dev"]
+  "exclude": ["node_modules", "dev", ".local", ".mise-en-scene"]
 }

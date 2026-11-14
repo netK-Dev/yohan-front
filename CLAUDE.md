@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Stack technique :**
 
-- Next.js 16.3.5 avec App Router et Turbopack
+- Next.js 16.4.6 avec App Router et Turbopack
 - React 19, TypeScript (mode strict)
 - Tailwind CSS v4
 - Prisma ORM avec PostgreSQL (Neon en production)

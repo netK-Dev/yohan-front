@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { isAnimatedImage } from '@/lib/utils/images';
 
 interface SafeImageProps {
   src: string;
@@ -74,7 +75,9 @@ export default function SafeImage({
         onLoad={handleLoad}
         style={loading ? { opacity: 0 } : { opacity: 1 }}
         // Désactiver l'optimisation pour éviter les timeouts sur Vercel Blob
-        unoptimized={src.includes('blob.vercel-storage.com')}
+        unoptimized={
+          src.includes('blob.vercel-storage.com') || isAnimatedImage(src)
+        }
       />
     </>
   );

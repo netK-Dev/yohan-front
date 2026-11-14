@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import type { ProjectVideo } from './video';
+import { getEmbedUrl, type ProjectVideo } from './video';
+
+const httpUrl = z
+  .string()
+  .url('URL invalide')
+  .refine(
+    (value) => /^https?:\/\//i.test(value),
+    'Une URL HTTP ou HTTPS est requise'
+  );
 
 // Schema de validation Zod pour les projets
 // Catégories disponibles
@@ -65,24 +73,36 @@ export function getSoftwareById(id: string) {
 }
 
 // Schema pour une vidéo individuelle
-const ProjectVideoSchema = z.object({
-  type: z.enum(['youtube', 'upload'], {
-    error: 'Type de vidéo invalide',
-  }),
-  url: z.string().url('URL de vidéo invalide'),
-});
+const ProjectVideoSchema = z
+  .object({
+    type: z.enum(['youtube', 'upload'], {
+      error: 'Type de vidéo invalide',
+    }),
+    url: httpUrl,
+  })
+  .refine(
+    (video) => video.type !== 'youtube' || getEmbedUrl(video.url) !== null,
+    {
+      path: ['url'],
+      message: 'URL YouTube ou Vimeo non prise en charge',
+    }
+  );
 
 export const ProjectSchema = z.object({
-  title: z.string().min(1, 'Le titre est requis').max(100, 'Titre trop long'),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Le titre est requis')
+    .max(100, 'Titre trop long'),
   category: z.enum(PROJECT_CATEGORIES, {
     error: 'Catégorie invalide',
   }),
-  date: z.string().min(1, 'La date est requise'),
+  date: z.iso.date('Date invalide (AAAA-MM-JJ)'),
   description: z
     .string()
     .min(1, 'La description est requise')
     .max(10000, 'Description trop longue'),
-  images: z.array(z.string().url()).min(1, 'Au moins une image est requise'),
+  images: z.array(httpUrl).min(1, 'Au moins une image est requise'),
 
   // NOUVEAU: Array de vidéos avec validation
   videos: z
@@ -92,12 +112,14 @@ export const ProjectSchema = z.object({
     .default([]),
 
   // ANCIENS CHAMPS (rétrocompatibilité)
-  video: z.string().url('URL de vidéo invalide').optional().or(z.literal('')),
-  videoFile: z
-    .string()
-    .url('URL de vidéo invalide')
+  video: httpUrl
+    .refine(
+      (url) => getEmbedUrl(url) !== null,
+      'URL YouTube ou Vimeo non prise en charge'
+    )
     .optional()
     .or(z.literal('')),
+  videoFile: httpUrl.optional().or(z.literal('')),
 
   skill: z
     .string()
@@ -105,7 +127,7 @@ export const ProjectSchema = z.object({
     .optional()
     .or(z.literal('')),
   software: z.array(z.string()).optional().default([]),
-  link: z.string().url('URL de lien invalide').optional().or(z.literal('')),
+  link: httpUrl.optional().or(z.literal('')),
 });
 
 export const CreateProjectSchema = ProjectSchema;

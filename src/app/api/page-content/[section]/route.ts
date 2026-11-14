@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { withAuth } from '@/lib/auth-server';
@@ -36,9 +36,14 @@ export const PUT = withAuth(async (request: NextRequest) => {
     }
 
     const body = await request.json();
-    const { page, content } = body;
+    const { page, content } = body ?? {};
 
-    if (!page || !content) {
+    if (
+      typeof page !== 'string' ||
+      !page.trim() ||
+      page.length > 100 ||
+      !content
+    ) {
       return NextResponse.json(
         { error: 'Champs "page" et "content" requis' },
         { status: 400 }
@@ -127,12 +132,14 @@ export const PUT = withAuth(async (request: NextRequest) => {
     revalidatePath('/');
 
     if (removedBlobUrls.length > 0) {
-      deleteManyFromBlob(removedBlobUrls).catch((error) => {
-        console.warn(
-          '[page-content] Echec suppression anciens assets showreel:',
-          error
-        );
-      });
+      after(() =>
+        deleteManyFromBlob(removedBlobUrls).catch((error) => {
+          console.warn(
+            '[page-content] Echec suppression anciens assets showreel:',
+            error
+          );
+        })
+      );
     }
 
     return NextResponse.json({
@@ -141,6 +148,12 @@ export const PUT = withAuth(async (request: NextRequest) => {
       updatedAt: result.updatedAt,
     });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: 'Corps JSON invalide' },
+        { status: 400 }
+      );
+    }
     console.error('Erreur PUT /api/page-content/[section]:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }

@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-server';
-import { UpdateSliderMediaInput } from '@/lib/types/slider';
+import { UpdateSliderMediaSchema } from '@/lib/types/slider';
 import { deleteFromBlob } from '@/lib/blob';
+import { parseDatabaseId } from '@/lib/utils/ids';
+import { z } from 'zod';
 
 // GET - Récupérer un média slider par ID
 export async function GET(
@@ -11,9 +13,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const sliderMediaId = parseInt(id, 10);
+    const sliderMediaId = parseDatabaseId(id);
 
-    if (isNaN(sliderMediaId)) {
+    if (sliderMediaId === null) {
       return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
     }
 
@@ -44,13 +46,13 @@ export async function PUT(
   if (session instanceof NextResponse) return session;
   try {
     const { id } = await params;
-    const sliderMediaId = parseInt(id, 10);
+    const sliderMediaId = parseDatabaseId(id);
 
-    if (isNaN(sliderMediaId)) {
+    if (sliderMediaId === null) {
       return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
     }
 
-    const body: UpdateSliderMediaInput = await request.json();
+    const body = UpdateSliderMediaSchema.parse(await request.json());
 
     // Vérifier que le média existe
     const existingMedia = await prisma.sliderMedia.findUnique({
@@ -64,15 +66,6 @@ export async function PUT(
       );
     }
 
-    // Si l'URL du média change, supprimer l'ancien fichier blob
-    if (
-      body.mediaUrl &&
-      body.mediaUrl !== existingMedia.mediaUrl &&
-      existingMedia.mediaPath
-    ) {
-      await deleteFromBlob(existingMedia.mediaPath);
-    }
-
     const updatedMedia = await prisma.sliderMedia.update({
       where: { id: sliderMediaId },
       data: {
@@ -82,6 +75,9 @@ export async function PUT(
         }),
         ...(body.mediaUrl !== undefined && { mediaUrl: body.mediaUrl }),
         ...(body.mediaPath !== undefined && { mediaPath: body.mediaPath }),
+        ...(body.mediaUrl !== undefined &&
+          body.mediaUrl !== existingMedia.mediaUrl &&
+          body.mediaPath === undefined && { mediaPath: null }),
         ...(body.mediaType !== undefined && { mediaType: body.mediaType }),
         ...(body.category !== undefined && { category: body.category }),
         ...(body.order !== undefined && { order: body.order }),
@@ -89,8 +85,20 @@ export async function PUT(
       },
     });
 
+    // Delete the previous asset only after the replacement is safely persisted.
+    if (
+      body.mediaUrl &&
+      body.mediaUrl !== existingMedia.mediaUrl &&
+      existingMedia.mediaPath
+    ) {
+      after(() => deleteFromBlob(existingMedia.mediaPath!));
+    }
+
     return NextResponse.json(updatedMedia);
   } catch (error) {
+    if (error instanceof z.ZodError || error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Données invalides' }, { status: 400 });
+    }
     console.error('Erreur lors de la mise à jour du média slider:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
@@ -105,9 +113,9 @@ export async function DELETE(
   if (session instanceof NextResponse) return session;
   try {
     const { id } = await params;
-    const sliderMediaId = parseInt(id, 10);
+    const sliderMediaId = parseDatabaseId(id);
 
-    if (isNaN(sliderMediaId)) {
+    if (sliderMediaId === null) {
       return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
     }
 
@@ -123,15 +131,14 @@ export async function DELETE(
       );
     }
 
-    // Supprimer le fichier blob si il existe
-    if (sliderMedia.mediaPath) {
-      await deleteFromBlob(sliderMedia.mediaPath);
-    }
-
     // Supprimer l'enregistrement de la base de données
     await prisma.sliderMedia.delete({
       where: { id: sliderMediaId },
     });
+
+    if (sliderMedia.mediaPath) {
+      after(() => deleteFromBlob(sliderMedia.mediaPath!));
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
