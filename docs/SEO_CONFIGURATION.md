@@ -1,14 +1,12 @@
 # Configuration SEO - Doens Production
 
-## Variables d'environnement requises pour le SEO
+## URL publique du site
 
-Ajoutez ces variables à votre fichier `.env.local` pour optimiser le SEO :
+Renseignez l’URL publique dans l’environnement de déploiement. En développement, `pnpm setup:local` la configure dans `.env`.
 
 ```env
 # Configuration SEO
 NEXT_PUBLIC_SITE_URL="https://doensproduction.com"
-NEXT_PUBLIC_SITE_NAME="Doens Production"
-NEXT_PUBLIC_TWITTER_HANDLE="@doensproduction"
 ```
 
 ## Fonctionnalités SEO implémentées

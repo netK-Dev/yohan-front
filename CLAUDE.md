@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Stack technique :**
 
-- Next.js 16.4.6 avec App Router et Turbopack
+- Next.js 16.5.0 avec App Router et Turbopack
 - React 19, TypeScript (mode strict)
 - Tailwind CSS v4
 - Prisma ORM avec PostgreSQL (Neon en production)
@@ -63,6 +63,7 @@ src/app/
 ├── admin/                      # Zone administration (protégée)
 │   ├── login/page.tsx          # Connexion admin
 │   ├── dashboard/page.tsx      # Gestion des projets (CRUD)
+│   ├── homepage/page.tsx       # Édition des sections de la page d’accueil
 │   └── slider/page.tsx         # Gestion du slider homepage
 │
 └── api/                        # API Routes
@@ -72,6 +73,7 @@ src/app/
     │   ├── [id]/route.ts       # GET, PUT, DELETE
     │   ├── new/route.ts        # Création
     │   └── category/[category]/route.ts
+    ├── page-content/           # Lecture et gestion des sections de page
     ├── slider-media/           # CRUD Slider
     │   ├── route.ts            # GET, POST
     │   └── [id]/route.ts       # PUT, DELETE
@@ -86,7 +88,7 @@ src/app/
 L'authentification utilise **Better Auth** avec Prisma adapter :
 
 - `src/lib/auth.ts` - Configuration serveur Better Auth
-- `src/lib/auth-client.ts` - Client React (exports : `signIn`, `signOut`, `signUp`, `useSession`, `getSession`)
+- `src/lib/auth-client.ts` - Client React (exports : `signIn`, `signOut`, `useSession`, `getSession`)
 - `src/lib/auth-server.ts` - Utilitaires serveur :
   - `getServerSession()` - Récupérer la session dans Server Components/API Routes
   - `requireAuth()` - Middleware qui renvoie 401 si non authentifié
@@ -131,6 +133,7 @@ Les fichiers sont automatiquement nettoyés lors de la suppression/modification 
     video?, videoFile?,  # Anciens champs (conservés pour rétrocompatibilité)
     skill?, link?
   }
+- PageContent { id, page, section, content: Json, updatedAt }
 - SliderMedia {
     id, title, description?, mediaUrl, mediaPath?,
     mediaType, category?, order, isActive
@@ -250,14 +253,6 @@ RESEND_FROM_NOTIF=<email-expéditeur-notification>
 # SEO
 NEXT_PUBLIC_SITE_URL=https://doensproduction.com
 ```
-
-### Scripts de Migration
-
-Dossier `dev/scripts/` (exclu du build TypeScript) :
-
-- `migrate-videos-to-array.ts` - Migration des anciens champs `video`/`videoFile` vers le nouveau tableau `videos`
-
-Usage : `tsx dev/scripts/migrate-videos-to-array.ts`
 
 ## Conventions
 

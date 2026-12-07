@@ -94,6 +94,8 @@ Prisma utilise PostgreSQL via `@prisma/adapter-pg`. Le fichier historique `prism
 
 ## Base de données et déploiement
 
+Les changements sont intégrés sur `DEV`. La branche `main` est la branche par défaut et sert à la production. La promotion de `DEV` vers `main` est une opération distincte. Le workflow GitHub Actions `Quality` s’exécute sur les push et les pull requests.
+
 Créer une évolution de schéma sur la base de développement :
 
 ```bash
