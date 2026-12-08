@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { after, NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-server';
@@ -94,6 +95,7 @@ export async function PUT(
       after(() => deleteFromBlob(existingMedia.mediaPath!));
     }
 
+    revalidatePath('/');
     return NextResponse.json(updatedMedia);
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
@@ -140,6 +142,7 @@ export async function DELETE(
       after(() => deleteFromBlob(sliderMedia.mediaPath!));
     }
 
+    revalidatePath('/');
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Erreur lors de la suppression du média slider:', error);

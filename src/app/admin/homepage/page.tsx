@@ -51,7 +51,7 @@ export default function AdminHomepagePage() {
           {/* Section Hero */}
           <SectionAccordion
             title="Section Hero"
-            description="Titre principal, sous-titre, description et statistiques"
+            description="Titre, sous-titre, liens et légende du showreel"
             defaultOpen={true}
             saveStatus={saveStatus.hero}
             icon={

@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-server';
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    revalidatePath('/');
     return NextResponse.json(sliderMedia, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {

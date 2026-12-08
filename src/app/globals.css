@@ -198,16 +198,6 @@ button {
   animation: spin-slow 20s linear infinite;
 }
 
-/* Animation 3D moderne et fluide */
-@keyframes spin3d {
-  0% {
-    transform: translate(-50%, -50%) rotateY(0deg);
-  }
-  100% {
-    transform: translate(-50%, -50%) rotateY(-360deg);
-  }
-}
-
 /* Animation de pulsation moderne */
 @keyframes pulse {
   0%,
@@ -218,85 +208,6 @@ button {
   50% {
     opacity: 1;
     transform: scale(1.2);
-  }
-}
-
-/* Optimisations 3D */
-[style*='preserve-3d'] {
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-}
-
-[style*='perspective'] {
-  -webkit-perspective: inherit;
-  perspective: inherit;
-}
-
-/* Optimisations GPU */
-[style*='rotateY'],
-[style*='translateZ'] {
-  will-change: transform;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-/* ==============================
-   Carrousel 3D Premium
-   ============================== */
-
-/* Conteneur principal - pas de fond, juste l'isolation */
-.carousel-3d-container {
-  contain: layout;
-  isolation: isolate;
-  /* Overflow visible pour voir les cartes qui dépassent */
-  overflow: visible;
-}
-
-/* Roue rotative - optimisation GPU */
-.carousel-3d-wheel {
-  will-change: transform;
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-}
-
-/* Cartes individuelles */
-.carousel-3d-card {
-  will-change: transform, opacity;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-  transition:
-    transform 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.6s ease;
-}
-
-/* Inner card avec effet de brillance */
-.carousel-3d-card .card-inner {
-  transition: all 0.4s ease;
-}
-
-.carousel-3d-card:hover .card-inner {
-  transform: translateY(-4px);
-}
-
-/* Préférences utilisateur - mouvement réduit */
-@media (prefers-reduced-motion: reduce) {
-  .carousel-3d-wheel {
-    animation-duration: 120s !important;
-  }
-
-  .carousel-3d-card {
-    transition-duration: 1s !important;
-  }
-}
-
-/* Media query pour les très petits écrans (moins de 400px) */
-@media (max-width: 399px) {
-  /* Réduction de l'espace entre la vidéo et la première section */
-  .hero-section-mobile {
-    padding-top: 0.25rem !important; /* py-1 */
-    padding-bottom: 0.25rem !important;
   }
 }
 

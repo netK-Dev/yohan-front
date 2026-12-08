@@ -64,6 +64,10 @@ export default function AdminSliderPage() {
         </Link>
       }
     >
+      <p className="mb-6 text-sm text-white/75">
+        Les deux premiers médias actifs entourent le showreel sur l’accueil,
+        dans l’ordre défini ici.
+      </p>
       {mediaLoading ? (
         <div className="flex items-center justify-center py-12">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#ff0015] border-t-transparent" />

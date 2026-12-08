@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { HeroContent, HeroStat } from '@/lib/types/page-content';
+import type { HeroContent } from '@/lib/types/page-content';
 import { COLOR_COMBINATIONS } from '@/lib/colors';
 
 interface HomepageHeroFormProps {
@@ -28,25 +28,6 @@ export default function HomepageHeroForm({
     setHasChanges(true);
   }
 
-  function updateStat(index: number, field: keyof HeroStat, value: string) {
-    const newStats = [...form.stats];
-    newStats[index] = { ...newStats[index], [field]: value };
-    updateField('stats', newStats);
-  }
-
-  function addStat() {
-    if (form.stats.length >= 5) return;
-    updateField('stats', [...form.stats, { value: '', label: '' }]);
-  }
-
-  function removeStat(index: number) {
-    if (form.stats.length <= 1) return;
-    updateField(
-      'stats',
-      form.stats.filter((_, i) => i !== index)
-    );
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const success = await onSave(form);
@@ -65,7 +46,7 @@ export default function HomepageHeroForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Badge */}
-      <FieldGroup label="Badge" hint="Petit texte au-dessus du titre">
+      <FieldGroup label="Légende du showreel" hint="Texte affiché sous le film">
         <input
           type="text"
           value={form.badge}
@@ -112,24 +93,9 @@ export default function HomepageHeroForm({
         />
       </FieldGroup>
 
-      {/* Description */}
-      <FieldGroup label="Description" hint="Paragraphe de présentation">
-        <textarea
-          value={form.description}
-          onChange={(e) => updateField('description', e.target.value)}
-          className="admin-input min-h-[80px] resize-y"
-          maxLength={500}
-          rows={3}
-          disabled={isSaving}
-        />
-        <p className="mt-1 text-xs text-white/40">
-          {form.description.length}/500 caractères
-        </p>
-      </FieldGroup>
-
       {/* Boutons CTA */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <FieldGroup label="Bouton principal" hint="Texte du bouton rouge">
+        <FieldGroup label="Lien vers les projets">
           <input
             type="text"
             value={form.ctaPrimaryText}
@@ -139,7 +105,7 @@ export default function HomepageHeroForm({
             disabled={isSaving}
           />
         </FieldGroup>
-        <FieldGroup label="Bouton secondaire" hint="Texte du bouton contour">
+        <FieldGroup label="Lien de contact">
           <input
             type="text"
             value={form.ctaSecondaryText}
@@ -149,72 +115,6 @@ export default function HomepageHeroForm({
             disabled={isSaving}
           />
         </FieldGroup>
-      </div>
-
-      {/* Statistiques */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-medium text-white/90">
-            Statistiques
-          </label>
-          {form.stats.length < 5 && (
-            <button
-              type="button"
-              onClick={addStat}
-              disabled={isSaving}
-              className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/20 disabled:opacity-50"
-            >
-              + Ajouter
-            </button>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          {form.stats.map((stat, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={stat.value}
-                onChange={(e) => updateStat(index, 'value', e.target.value)}
-                placeholder="50+"
-                className="admin-input w-24 text-center"
-                maxLength={10}
-                disabled={isSaving}
-              />
-              <input
-                type="text"
-                value={stat.label}
-                onChange={(e) => updateStat(index, 'label', e.target.value)}
-                placeholder="Projets"
-                className="admin-input flex-1"
-                maxLength={30}
-                disabled={isSaving}
-              />
-              {form.stats.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeStat(index)}
-                  disabled={isSaving}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-red-500/20 bg-red-600/10 text-red-400 transition hover:bg-red-600/20 disabled:opacity-50"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                    />
-                  </svg>
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* Actions */}
